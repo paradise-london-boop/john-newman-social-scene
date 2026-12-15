@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DATA_BASE } from "@/config";
+import { DATA_BASE, IMAGE_BASE } from "@/config";
 
 const metricRow = z.object({
   key: z.string(),
@@ -70,8 +70,21 @@ export type DashboardData = {
 export async function loadDataFile<N extends DataFileName>(
   name: N,
 ): Promise<z.infer<(typeof DATA_FILES)[N]>["rows"]> {
-  const url = `${DATA_BASE.replace(/\/+$/, "")}/${name}.json`;
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  const timestamp = Math.floor(Date.now() / 300_000) * 300_000;
+  try {
+    return await fetchDataFile(name, DATA_BASE, timestamp);
+  } catch {
+    return fetchDataFile(name, "/data", timestamp);
+  }
+}
+
+async function fetchDataFile<N extends DataFileName>(
+  name: N,
+  base: string,
+  timestamp: number,
+): Promise<z.infer<(typeof DATA_FILES)[N]>["rows"]> {
+  const url = `${base.replace(/\/+$/, "")}/${name}.json?t=${timestamp}`;
+  const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
   if (!res.ok) throw new Error(`${name}.json could not be loaded (HTTP ${res.status})`);
   let json: unknown;
   try {
@@ -82,6 +95,10 @@ export async function loadDataFile<N extends DataFileName>(
   const parsed = DATA_FILES[name].safeParse(json);
   if (!parsed.success) throw new Error(`${name}.json does not have the expected shape`);
   return parsed.data.rows as z.infer<(typeof DATA_FILES)[N]>["rows"];
+}
+
+export function contentThumbnailUrl(thumb: string): string {
+  return thumb.startsWith("/images/") ? `${IMAGE_BASE}${thumb}` : thumb;
 }
 
 /* ---------- derived values ---------- */

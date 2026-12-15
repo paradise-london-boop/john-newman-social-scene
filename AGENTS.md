@@ -31,10 +31,11 @@ use the editor.
 
 ## Project rules
 
-- Data is loaded in the browser with fetch from `${DATA_BASE}/<name>.json` (`src/config.ts`), never imported or hard-coded in components. Why: the owner repoints DATA_BASE at another URL without a rebuild of the logic.
+- Data is loaded in the browser from DATA_BASE with a five-minute timestamp and cache: no-store, falling back to validated bundled /data files; never import data in components. Why: daily repository commits update the live dashboard without republishing while outages retain bundled data.
 - Data files are fetched client-side with TanStack Query (not in route loaders). Why: DATA_BASE may be a relative URL, which does not resolve during SSR, and the page needs visible loading and error states.
 - All derived figures and formatting live in `src/lib/dashboard.ts` and `src/lib/format.ts`, covered by `src/test/dashboard.test.ts`. Why: components stay presentational.
 - Images and data are plain files in `public/images` and `public/data`. Why: the data JSON references thumbnails by those paths.
+- Resolve top-content /images/ thumbnails through IMAGE_BASE and fall back once to the local path on image error. Why: newly committed thumbnails appear without republishing and failed images do not retry in a loop.
 
 - Monthly KPI selection and content-stat fallbacks live in `src/lib/dashboard.ts`; percentage text lives in `src/lib/format.ts`. Why: month-to-date rules remain testable without embedding figures in components.
 - Exclude `_mtd` metrics from the By platform tables. Why: monthly data additions must not change the existing platform sections.

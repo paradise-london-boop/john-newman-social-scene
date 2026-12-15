@@ -5,6 +5,7 @@ import {
   audienceSummary,
   historySeries,
   contentStats,
+  contentThumbnailUrl,
   monthlyKpis,
   latestHistoryDate,
   loadDataFile,
@@ -234,7 +235,15 @@ function ContentCard({ row, rank }: { row: TopContentRow; rank: number }) {
 
   const thumb = row.thumb ? (
     <img
-      src={row.thumb}
+      src={contentThumbnailUrl(row.thumb)}
+      onError={(event) => {
+        if (
+          row.thumb?.startsWith("/images/") &&
+          event.currentTarget.getAttribute("src") !== row.thumb
+        ) {
+          event.currentTarget.src = row.thumb;
+        }
+      }}
       alt=""
       loading="lazy"
       decoding="async"

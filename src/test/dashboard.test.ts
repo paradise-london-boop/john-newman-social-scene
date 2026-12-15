@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DATA_BASE, IMAGE_BASE } from "@/config";
 import { formatChange, formatDay, formatShort } from "@/lib/format";
 import {
   DATA_FILES,
@@ -9,6 +10,8 @@ import {
   igLast7Days,
   monthlyKpis,
   contentStats,
+  contentThumbnailUrl,
+  loadDataFile,
   latestHistoryDate,
   peakReach,
   topByViews,
@@ -21,6 +24,56 @@ function read(name: DataFileName): unknown {
     readFileSync(path.resolve(__dirname, `../../public/data/${name}.json`), "utf8"),
   );
 }
+
+describe("live repository data", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("fetches GitHub with a five-minute timestamp and no browser cache", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_799_000_123_456);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify(read("metrics"))));
+    expect(await loadDataFile("metrics")).toEqual(DATA_FILES.metrics.parse(read("metrics")).rows);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(`${DATA_BASE}/metrics.json?t=1799000100000`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+  });
+
+  it.each(["network", "http", "json", "schema"])(
+    "falls back to bundled data on %s failure",
+    async (failure) => {
+      const fetchMock = vi.spyOn(globalThis, "fetch");
+      if (failure === "network") fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      else
+        fetchMock.mockResolvedValueOnce(
+          failure === "http"
+            ? new Response("Unavailable", { status: 503 })
+            : new Response(failure === "json" ? "not json" : JSON.stringify({ rows: [{}] })),
+        );
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(read("metrics"))));
+      expect(await loadDataFile("metrics")).toEqual(DATA_FILES.metrics.parse(read("metrics")).rows);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1]?.[0]).toMatch(/^\/data\/metrics\.json\?t=\d+$/);
+      expect(fetchMock.mock.calls[1]?.[1]?.cache).toBe("no-store");
+    },
+  );
+
+  it("reports failure when both remote and bundled data fail", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("Missing", { status: 404 }));
+    await expect(loadDataFile("metrics")).rejects.toThrow(
+      "metrics.json could not be loaded (HTTP 404)",
+    );
+  });
+
+  it("loads local thumbnail paths from GitHub and preserves other URLs", () => {
+    expect(contentThumbnailUrl("/images/new-post.jpg")).toBe(`${IMAGE_BASE}/images/new-post.jpg`);
+    expect(contentThumbnailUrl("https://example.com/post.jpg")).toBe(
+      "https://example.com/post.jpg",
+    );
+    expect(contentThumbnailUrl("/other/post.jpg")).toBe("/other/post.jpg");
+  });
+});
 
 describe("number formatting", () => {
   it("formats short as in the brief", () => {
