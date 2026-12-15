@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Data is loaded in the browser with fetch from `${DATA_BASE}/<name>.json` (`src/config.ts`), never imported or hard-coded in components. Why: the owner repoints DATA_BASE at another URL without a rebuild of the logic.
+- Data files are fetched client-side with TanStack Query (not in route loaders). Why: DATA_BASE may be a relative URL, which does not resolve during SSR, and the page needs visible loading and error states.
+- All derived figures and formatting live in `src/lib/dashboard.ts` and `src/lib/format.ts`, covered by `src/test/dashboard.test.ts`. Why: components stay presentational.
+- Images and data are plain files in `public/images` and `public/data`. Why: the data JSON references thumbnails by those paths.
