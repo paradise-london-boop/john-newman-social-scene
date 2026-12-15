@@ -2,4 +2,4 @@
 
 - [x] Connect GitHub data and thumbnails with local fallbacks, leaving bundled files unchanged.
 - [x] Verify remote requests, cache bypass and both fallbacks in tests and preview.
-- [ ] Publish the verified update.
+- [x] Request publication of the verified update.
