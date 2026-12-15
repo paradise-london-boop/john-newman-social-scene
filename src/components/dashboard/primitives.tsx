@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { formatShort } from "@/lib/format";
+import { formatChange, formatShort } from "@/lib/format";
 
 export function Section({
   title,
@@ -29,19 +29,26 @@ export function Section({
   );
 }
 
-export type Kpi = { label: string; value: number | null; sub?: string };
+export type Kpi = { label: string; value: number | null; sub?: string; change?: number | null };
 
 /** Hairline-divided grid of big numbers. */
 export function KpiGrid({
   items,
   tone = "background",
+  columns = 5,
 }: {
   items: Kpi[];
   tone?: "background" | "panel";
+  columns?: 4 | 5;
 }) {
   const odd = items.length % 2 === 1;
   return (
-    <dl className="grid grid-cols-2 gap-px border border-border bg-border lg:grid-cols-5">
+    <dl
+      className={cn(
+        "grid grid-cols-2 gap-px border border-border bg-border",
+        columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5",
+      )}
+    >
       {items.map((item, i) => (
         <div
           key={`${item.label}|${item.sub ?? ""}`}
@@ -55,7 +62,19 @@ export function KpiGrid({
           <dd className="text-[2rem] leading-none font-bold tracking-tight text-bright tabular-nums sm:text-4xl xl:text-5xl">
             {formatShort(item.value)}
           </dd>
-          {item.sub ? <dd className="text-xs text-muted-foreground">{item.sub}</dd> : null}
+          {item.sub || item.change != null ? (
+            <dd className="text-xs text-muted-foreground tabular-nums">
+              {item.change != null ? (
+                <>
+                  <span className={item.change < 0 ? "text-destructive" : "text-positive"}>
+                    {formatChange(item.change)}
+                  </span>
+                  {item.sub ? " · " : ""}
+                </>
+              ) : null}
+              {item.sub}
+            </dd>
+          ) : null}
         </div>
       ))}
     </dl>

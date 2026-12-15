@@ -7,6 +7,7 @@ const metricRow = z.object({
   metric: z.string(),
   window: z.string(),
   value: z.number().nullable(),
+  change_pct: z.number().nullable().optional(),
 });
 const igDailyRow = z.object({
   date: z.string(),
@@ -30,6 +31,8 @@ const topContentRow = z.object({
   caption: z.string(),
   views: num,
   interactions: num,
+  likes: num.optional(),
+  comments: num.optional(),
   shares: num,
   saves: num,
   follows: num,
@@ -92,6 +95,43 @@ export const FOLLOWER_KEYS = [
 
 export function metricValue(metrics: MetricRow[], key: string): number | null {
   return metrics.find((m) => m.key === key)?.value ?? null;
+}
+
+const MONTHLY_KPIS = [
+  ["ig_views_mtd", "Instagram views"],
+  ["ig_reach_mtd", "Instagram accounts reached"],
+  ["ig_follows_mtd", "Instagram new follows"],
+  ["ig_interactions_mtd", "Instagram interactions"],
+  ["tt_views_mtd", "TikTok views"],
+  ["tt_net_followers_mtd", "TikTok new followers"],
+  ["tt_likes_mtd", "TikTok likes"],
+  ["ig_link_clicks_mtd", "Instagram link clicks"],
+] as const;
+
+export function monthlyKpis(metrics: MetricRow[]) {
+  return MONTHLY_KPIS.map(([key, label]) => {
+    const row = metrics.find((metric) => metric.key === key);
+    return {
+      label,
+      value: row?.value ?? null,
+      change: row?.change_pct ?? null,
+      sub: (row?.window ?? "").replace(/^This month \((.*)\)$/, "$1"),
+    };
+  });
+}
+
+export function contentStats(row: TopContentRow) {
+  return [
+    ...(row.interactions === null
+      ? [
+          { label: "likes", value: row.likes },
+          { label: "comments", value: row.comments },
+        ]
+      : [{ label: "interactions", value: row.interactions }]),
+    { label: "shares", value: row.shares },
+    { label: "saves", value: row.saves },
+    { label: "new follows", value: row.follows },
+  ].filter((stat): stat is { label: string; value: number } => stat.value != null);
 }
 
 export function totalFollowers(metrics: MetricRow[]): number {

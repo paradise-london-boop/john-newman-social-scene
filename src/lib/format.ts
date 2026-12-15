@@ -34,3 +34,7 @@ export function formatDay(iso: string, withYear = false): string {
 export function formatPercent(share: number): string {
   return `${Number(share.toFixed(1))}%`;
 }
+
+export function formatChange(value: number): string {
+  return `${value < 0 ? "↓" : "↑"} ${Math.abs(value)}%`;
+}

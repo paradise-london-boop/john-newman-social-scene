@@ -4,7 +4,8 @@ import {
   DATA_FILE_NAMES,
   audienceSummary,
   historySeries,
-  igLast7Days,
+  contentStats,
+  monthlyKpis,
   latestHistoryDate,
   loadDataFile,
   metricValue,
@@ -135,16 +136,15 @@ function Hero({ data }: { data: DashboardData | null }) {
 
 function Sections({ data }: { data: DashboardData }) {
   const m = (key: string) => metricValue(data.metrics, key);
-  const week = igLast7Days(data.igDaily);
   const top = topByViews(data.topContent, 6);
   const best = top[0];
 
   return (
     <>
-      <section className="py-10 sm:py-14" aria-labelledby="this-week">
+      <section className="py-10 sm:py-14" aria-labelledby="this-month">
         <div className="border border-border-strong bg-panel p-5 sm:p-8">
-          <h2 id="this-week" className="label-caps text-[0.8125rem] text-foreground">
-            This week in numbers
+          <h2 id="this-month" className="label-caps text-[0.8125rem] text-foreground">
+            THIS MONTH IN NUMBERS · DECEMBER SO FAR
           </h2>
           {best ? (
             <p
@@ -156,20 +156,7 @@ function Sections({ data }: { data: DashboardData }) {
             </p>
           ) : null}
           <div className="mt-8">
-            <KpiGrid
-              tone="panel"
-              items={[
-                { label: "Instagram views", value: week.views, sub: "Last 7 days" },
-                { label: "Instagram new follows", value: week.follows, sub: "Last 7 days" },
-                { label: "TikTok views", value: m("tt_views_7d"), sub: "Last 7 days" },
-                {
-                  label: "TikTok new followers",
-                  value: m("tt_net_followers_7d"),
-                  sub: "Last 7 days",
-                },
-                { label: "TikTok likes", value: m("tt_likes_7d"), sub: "Last 7 days" },
-              ]}
-            />
+            <KpiGrid tone="panel" columns={4} items={monthlyKpis(data.metrics)} />
           </div>
 
           <h3 className="label-caps mt-10 mb-5 text-foreground">Top performing content</h3>
@@ -180,11 +167,12 @@ function Sections({ data }: { data: DashboardData }) {
               ))}
             </ol>
           ) : (
-            <p className="text-sm text-muted-foreground">No posts in the last 7 days.</p>
+            <p className="text-sm text-muted-foreground">No posts published this month.</p>
           )}
           <Note>
-            Posts published in the last 7 days, ranked by views. Instagram posts crossposted to
-            Facebook count views on both.
+            Posts published this month, ranked by views. Instagram posts crossposted to Facebook
+            count views on both; TikTok views are since posting. Percentages compare with the same
+            number of days just before.
           </Note>
         </div>
       </section>
@@ -223,7 +211,7 @@ function Sections({ data }: { data: DashboardData }) {
             <PlatformTable
               key={platform}
               platform={platform}
-              rows={data.metrics.filter((r) => r.platform === platform)}
+              rows={data.metrics.filter((r) => r.platform === platform && !r.key.endsWith("_mtd"))}
             />
           ))}
         </div>
@@ -242,12 +230,7 @@ function Sections({ data }: { data: DashboardData }) {
 }
 
 function ContentCard({ row, rank }: { row: TopContentRow; rank: number }) {
-  const stats = [
-    { label: "interactions", value: row.interactions },
-    { label: "shares", value: row.shares },
-    { label: "saves", value: row.saves },
-    { label: "new follows", value: row.follows },
-  ].filter((s): s is { label: string; value: number } => s.value !== null);
+  const stats = contentStats(row);
 
   const thumb = row.thumb ? (
     <img

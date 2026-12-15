@@ -35,3 +35,6 @@ use the editor.
 - Data files are fetched client-side with TanStack Query (not in route loaders). Why: DATA_BASE may be a relative URL, which does not resolve during SSR, and the page needs visible loading and error states.
 - All derived figures and formatting live in `src/lib/dashboard.ts` and `src/lib/format.ts`, covered by `src/test/dashboard.test.ts`. Why: components stay presentational.
 - Images and data are plain files in `public/images` and `public/data`. Why: the data JSON references thumbnails by those paths.
+
+- Monthly KPI selection and content-stat fallbacks live in `src/lib/dashboard.ts`; percentage text lives in `src/lib/format.ts`. Why: month-to-date rules remain testable without embedding figures in components.
+- Exclude `_mtd` metrics from the By platform tables. Why: monthly data additions must not change the existing platform sections.

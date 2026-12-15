@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatDay, formatShort } from "@/lib/format";
+import { formatChange, formatDay, formatShort } from "@/lib/format";
 import {
   DATA_FILES,
   audienceSummary,
   historySeries,
   igLast7Days,
+  monthlyKpis,
+  contentStats,
   latestHistoryDate,
   peakReach,
   topByViews,
@@ -62,7 +64,7 @@ describe("dashboard figures from the data files", () => {
       "tt-hard-to-craft",
       "ig-tml-live-photo",
       "tt-gratitude",
-      "ig-beats-for-love",
+      "ig-tml-stream-live",
     ]);
   });
   it("summarises the audience per platform", () => {
@@ -76,5 +78,48 @@ describe("dashboard figures from the data files", () => {
     expect(series.dates).toEqual(["2026-12-15"]);
     expect(series.platforms).toHaveLength(4);
     expect(latestHistoryDate(DATA_FILES.history.parse(read("history")).rows)).toBe("2026-12-15");
+  });
+});
+
+describe("monthly dashboard rules", () => {
+  it("uses the eight month-to-date values in the requested order", () => {
+    const items = monthlyKpis(DATA_FILES.metrics.parse(read("metrics")).rows);
+    expect(items.map((item) => [item.label, item.value])).toEqual([
+      ["Instagram views", 3426872],
+      ["Instagram accounts reached", 1600000],
+      ["Instagram new follows", 11194],
+      ["Instagram interactions", 191356],
+      ["TikTok views", 549600],
+      ["TikTok new followers", 5300],
+      ["TikTok likes", 58600],
+      ["Instagram link clicks", 30063],
+    ]);
+  });
+  it("retains percentage changes and strips only the month wrapper", () => {
+    const items = monthlyKpis(DATA_FILES.metrics.parse(read("metrics")).rows);
+    expect(items[0]).toMatchObject({ change: 267.6, sub: "1–15 Dec" });
+    expect(items[4]).toMatchObject({ change: 384.9, sub: "1–14 Dec" });
+  });
+  it("formats positive and negative percentage changes", () => {
+    expect(formatChange(267.6)).toBe("↑ 267.6%");
+    expect(formatChange(-12.3)).toBe("↓ 12.3%");
+  });
+  it("shows TikTok likes and comments when interactions is null", () => {
+    const row = DATA_FILES.top_content
+      .parse(read("top_content"))
+      .rows.find((row) => row.id === "tt-hard-to-craft");
+    expect(row).toBeDefined();
+    expect(contentStats(row!)).toEqual([
+      { label: "likes", value: 71000 },
+      { label: "comments", value: 581 },
+    ]);
+  });
+  it("keeps Instagram interaction stats instead of likes and comments", () => {
+    const row = DATA_FILES.top_content
+      .parse(read("top_content"))
+      .rows.find((row) => row.id === "ig-hard-to-craft");
+    expect(row).toBeDefined();
+    expect(contentStats(row!)).toContainEqual({ label: "interactions", value: 134983 });
+    expect(contentStats(row!).map((stat) => stat.label)).not.toContain("likes");
   });
 });
